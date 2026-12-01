@@ -20,6 +20,7 @@ from src.config import (
     is_supported_llm_channel_api_surface_value,
     find_incompatible_llm_channel_models,
     find_llm_channel_surface_conflicts,
+    normalize_legacy_openai_model,
     normalize_llm_channel_api_surface,
     normalize_llm_channel_model,
     parse_env_bool,
@@ -805,7 +806,7 @@ class GenerationBackendStatusService:
     def _infer_legacy_litellm_model(cls, effective_map: Dict[str, str]) -> str:
         gemini_keys = cls._split_csv(effective_map.get("GEMINI_API_KEYS") or effective_map.get("GEMINI_API_KEY") or "")
         if gemini_keys:
-            model = (effective_map.get("GEMINI_MODEL") or "gemini-3.1-pro-preview").strip()
+            model = (effective_map.get("GEMINI_MODEL") or "gemini-3.6-flash").strip()
             return model if "/" in model else f"gemini/{model}"
 
         anthropic_keys = cls._split_csv(
@@ -823,11 +824,11 @@ class GenerationBackendStatusService:
             or ""
         )
         if deepseek_keys:
-            return "deepseek/deepseek-chat"
+            return "deepseek/deepseek-flash"
 
         if cls._openai_keys_from_map(effective_map):
-            model = (effective_map.get("OPENAI_MODEL") or "gpt-5.5").strip()
-            return model if "/" in model else f"openai/{model}"
+            model = (effective_map.get("OPENAI_MODEL") or "gpt-6.1-sol").strip()
+            return normalize_legacy_openai_model(model, cls._openai_base_url_from_map(effective_map))
 
         return ""
 
